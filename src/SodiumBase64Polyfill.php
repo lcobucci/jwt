@@ -6,13 +6,15 @@ namespace Lcobucci\JWT;
 use Lcobucci\JWT\Encoding\CannotDecodeContent;
 use SodiumException;
 
-use function base64_decode;
 use function base64_encode;
+use function chr;
 use function function_exists;
-use function is_string;
+use function intdiv;
+use function ord;
 use function rtrim;
 use function sodium_base642bin;
 use function sodium_bin2base64;
+use function strlen;
 use function strtr;
 
 /** @internal */
@@ -80,19 +82,74 @@ final readonly class SodiumBase64Polyfill
      */
     public static function base642binFallback(string $encoded, int $variant): string
     {
-        if (
-            $variant === self::SODIUM_BASE64_VARIANT_URLSAFE
-            || $variant === self::SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING
-        ) {
-            $encoded = strtr($encoded, '-_', '+/');
+        $urlSafe   = $variant === self::SODIUM_BASE64_VARIANT_URLSAFE
+            || $variant === self::SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING;
+        $noPadding = $variant === self::SODIUM_BASE64_VARIANT_ORIGINAL_NO_PADDING
+            || $variant === self::SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING;
+
+        $decoded  = '';
+        $length   = strlen($encoded);
+        $position = 0;
+        $bits     = 0;
+        $bitCount = 0;
+
+        while ($position < $length) {
+            $value = self::base64CharToByte($encoded[$position], $urlSafe);
+
+            if ($value === null) {
+                break;
+            }
+
+            $bits      = (($bits << 6) | $value) & 0xFFF;
+            $bitCount += 6;
+
+            if ($bitCount >= 8) {
+                $bitCount -= 8;
+                $decoded  .= chr(($bits >> $bitCount) & 0xFF);
+            }
+
+            $position++;
         }
 
-        $decoded = base64_decode($encoded, true);
+        // The bits left over after the last full octet must be zero, otherwise the
+        // content is not a canonical base64 string.
+        $remainingBits = (1 << $bitCount) - 1;
 
-        if (! is_string($decoded)) {
+        if ($bitCount > 4 || ($bits & $remainingBits) !== 0) {
+            throw CannotDecodeContent::invalidBase64String();
+        }
+
+        if (! $noPadding) {
+            $padding = intdiv($bitCount, 2);
+
+            while ($padding > 0) {
+                if ($position >= $length || $encoded[$position] !== '=') {
+                    throw CannotDecodeContent::invalidBase64String();
+                }
+
+                $padding--;
+                $position++;
+            }
+        }
+
+        if ($position !== $length) {
             throw CannotDecodeContent::invalidBase64String();
         }
 
         return $decoded;
+    }
+
+    private static function base64CharToByte(string $char, bool $urlSafe): ?int
+    {
+        return match (true) {
+            $char >= 'A' && $char <= 'Z' => ord($char) - ord('A'),
+            $char >= 'a' && $char <= 'z' => ord($char) - ord('a') + 26,
+            $char >= '0' && $char <= '9' => ord($char) - ord('0') + 52,
+            $urlSafe && $char === '-' => 62,
+            $urlSafe && $char === '_' => 63,
+            ! $urlSafe && $char === '+' => 62,
+            ! $urlSafe && $char === '/' => 63,
+            default => null,
+        };
     }
 }

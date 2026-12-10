@@ -110,5 +110,35 @@ final class SodiumBase64PolyfillTest extends TestCase
             rtrim(self::B64URL, '='),
             SODIUM_BASE64_VARIANT_ORIGINAL_NO_PADDING,
         ];
+
+        yield 'padding against the no padding variant' => [
+            self::B64,
+            SODIUM_BASE64_VARIANT_ORIGINAL_NO_PADDING,
+        ];
+
+        yield 'no padding against the padded variant' => [
+            rtrim(self::B64, '='),
+            SODIUM_BASE64_VARIANT_ORIGINAL,
+        ];
+
+        yield 'padding against the url safe no padding variant' => [
+            self::B64URL,
+            SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING,
+        ];
+
+        yield 'standard alphabet against the url safe variant' => [
+            self::B64,
+            SODIUM_BASE64_VARIANT_URLSAFE,
+        ];
+
+        yield 'non-canonical trailing bits' => [
+            'AB',
+            SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING,
+        ];
+
+        yield 'whitespace inside the content' => [
+            'I+o2tVq8yn Y=',
+            SODIUM_BASE64_VARIANT_ORIGINAL,
+        ];
     }
 }
