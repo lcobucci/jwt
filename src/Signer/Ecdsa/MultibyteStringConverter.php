@@ -56,7 +56,7 @@ final class MultibyteStringConverter implements SignatureConverter
         $lengthS = self::octetLength($pointS);
 
         $totalLength  = $lengthR + $lengthS + self::BYTE_SIZE + self::BYTE_SIZE;
-        $lengthPrefix = $totalLength > self::ASN1_MAX_SINGLE_BYTE ? self::ASN1_LENGTH_2BYTES : '';
+        $lengthPrefix = $totalLength >= self::ASN1_MAX_SINGLE_BYTE ? self::ASN1_LENGTH_2BYTES : '';
 
         $asn1 = hex2bin(
             self::ASN1_SEQUENCE
