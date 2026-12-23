@@ -254,4 +254,28 @@ class EcdsaTokenTest extends TestCase
         self::assertTrue($this->config->validator()->validate($token, $constraint));
         self::assertSame('world', $token->claims()->get('hello'));
     }
+
+    #[PHPUnit\Test]
+    public function signatureValidationShouldSucceedWhenDerSequenceHasExactly128Bytes(): void
+    {
+        // Valid ES512 signature whose R and S both have 4 leading zero bytes and fit in 62 bytes,
+        // which makes the content of the DER sequence exactly 128 bytes long.
+        $data = 'eyJhbGciOiJFUzUxMiIsInR5cCI6IkpXVCJ9.eyJoZWxsbyI6IndvcmxkIn0.'
+                . 'AAAAAFRBeFZCRYW1plPaFf0OkzV-hu9dSQJXK9TCU0m7aswLWPefpqIXVF'
+                . 'OBywM_-tuHBXR1WcmtsL3HGzbHGuHiAAAAAFYPc0G5EK2OcDIhNa5t6neS'
+                . 'wNZwbp2Q_RXxP5skE5IXQftFtF8B-tnxJfLo2hivzFBUtoy4n9nQzuIq_b'
+                . 'Vu';
+
+        $key = '-----BEGIN PUBLIC KEY-----' . PHP_EOL
+               . 'MIGbMBAGByqGSM49AgEGBSuBBAAjA4GGAAQARuzzR3yKtrlosmVh5p+0rw/asf+q' . PHP_EOL
+               . '5p1sk70iK1hK89d8a8cWwlGTJomDZa1W9pNj3Wwz8eGK6aEaeOghHGC22UUBUBFj' . PHP_EOL
+               . 'Be5F+ST0xaOr9ztFIZOTVKTySI1iJBmCxzut1xO4Es0B6TRfY5GwI3RIevCR3V5M' . PHP_EOL
+               . 'wgNbg1y+SpRMNGTlPQw=' . PHP_EOL
+               . '-----END PUBLIC KEY-----';
+
+        $token      = $this->config->parser()->parse($data);
+        $constraint = new SignedWith(new Sha512(), InMemory::plainText($key));
+
+        self::assertTrue($this->config->validator()->validate($token, $constraint));
+    }
 }
