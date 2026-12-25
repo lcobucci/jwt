@@ -52,4 +52,9 @@ final class InvalidKeyProvided extends InvalidArgumentException implements Excep
         return new self('Key provided is shorter than ' . $expectedLength . ' bits,'
             . ' only ' . $actualLength . ' bits provided');
     }
+
+    public static function invalidJsonWebKey(string $reason): self
+    {
+        return new self('The JSON Web Key provided cannot be used: ' . $reason);
+    }
 }
