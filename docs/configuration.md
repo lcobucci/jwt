@@ -53,6 +53,30 @@ require 'vendor/autoload.php';
 $key = InMemory::file(__DIR__ . '/path-to-my-key-stored-in-a-file.pem');
 ```
 
+If the public key you need is published as a [JSON Web Key](https://www.rfc-editor.org/rfc/rfc7517), provide it as an array:
+
+```php
+<?php
+declare(strict_types=1);
+
+use Lcobucci\JWT\Signer\Key\InMemory;
+
+require 'vendor/autoload.php';
+
+$key = InMemory::jsonWebKey([
+    'kty' => 'OKP',
+    'crv' => 'Ed25519',
+    'x' => '11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo',
+]);
+```
+
+The supported key types are `RSA`, `EC` (curves `P-256`, `P-384`, `P-521`, and `secp256k1`), and `OKP` (curve `Ed25519`).
+Only the public part of the key is used; private members are ignored.
+
+!!! Warning
+    The members `alg`, `use`, and `key_ops` are not checked.
+    Always define the signer in your code, never choose it based on the `alg` header of the token.
+
 ### For symmetric algorithms
 
 [Symmetric algorithms](supported-algorithms.md#symmetric-algorithms) use the same key for both signature creation and verification.

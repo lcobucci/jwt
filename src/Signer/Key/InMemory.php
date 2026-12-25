@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Lcobucci\JWT\Signer\Key;
 
+use Lcobucci\JWT\Encoding\CannotDecodeContent;
 use Lcobucci\JWT\Signer\InvalidKeyProvided;
 use Lcobucci\JWT\Signer\Key;
 use Lcobucci\JWT\SodiumBase64Polyfill;
@@ -76,6 +77,21 @@ final readonly class InMemory implements Key
         self::guardAgainstEmptyKey($contents);
 
         return new self($contents, $passphrase);
+    }
+
+    /**
+     * Creates a public key from a decoded JSON Web Key, to be used to verify signatures
+     *
+     * @param array<mixed> $jwk
+     *
+     * @throws CannotDecodeContent
+     * @throws InvalidKeyProvided
+     */
+    public static function jsonWebKey(
+        #[SensitiveParameter]
+        array $jwk,
+    ): self {
+        return new self(JsonWebKeyConverter::toKeyContents($jwk), '');
     }
 
     /** @phpstan-assert non-empty-string $contents */
