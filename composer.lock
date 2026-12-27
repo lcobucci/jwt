@@ -4,8 +4,170 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0e923760487426559cbd7b8aaa6a0bc3",
+    "content-hash": "2a205027a769be76b11b9f0f1881cb70",
     "packages": [
+        {
+            "name": "paragonie/pqcrypto_compat",
+            "version": "v0.4.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/paragonie/pqcrypto_compat.git",
+                "reference": "7df98ed6e8c78b7847069538dbcba3795c443882"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/paragonie/pqcrypto_compat/zipball/7df98ed6e8c78b7847069538dbcba3795c443882",
+                "reference": "7df98ed6e8c78b7847069538dbcba3795c443882",
+                "shasum": ""
+            },
+            "require": {
+                "paragonie/sodium_compat": "^2",
+                "php": "^8.1",
+                "php-64bit": "*"
+            },
+            "require-dev": {
+                "c2sp/wycheproof": "dev-main",
+                "giorgiosironi/eris": "^1",
+                "phpunit/phpunit": "^10|^11|^12|^13",
+                "trailofbits/wycheproof": "^0|^1"
+            },
+            "suggest": {
+                "ext-pqcrypto": "Better performance, higher assurance",
+                "ext-sodium": "Faster X-Wing KEM (only if ext-pqcrypto is not installed)"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "ParagonIE\\PQCrypto\\": "src"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "ISC"
+            ],
+            "authors": [
+                {
+                    "name": "Paragon Initiative Enterprises",
+                    "email": "security@paragonie.com"
+                }
+            ],
+            "description": "Pure PHP implementation of pqcrypto; uses the PHP extension if it exists",
+            "keywords": [
+                "cryptography",
+                "ml-dsa",
+                "ml-kem",
+                "module lattice",
+                "php",
+                "post-quantum",
+                "post-quantum cryptography",
+                "slh-dsa",
+                "stateless hash-based digital signatures"
+            ],
+            "support": {
+                "issues": "https://github.com/paragonie/pqcrypto_compat/issues",
+                "source": "https://github.com/paragonie/pqcrypto_compat/tree/v0.4.0"
+            },
+            "time": "2026-12-08T10:42:14+00:00",
+            "published-time": "2026-12-08T10:49:42+00:00"
+        },
+        {
+            "name": "paragonie/sodium_compat",
+            "version": "v2.6.5",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/paragonie/sodium_compat.git",
+                "reference": "06c7a9a2c9e7e00ddbb62163b295b63902e23cc9"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/paragonie/sodium_compat/zipball/06c7a9a2c9e7e00ddbb62163b295b63902e23cc9",
+                "reference": "06c7a9a2c9e7e00ddbb62163b295b63902e23cc9",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.1",
+                "php-64bit": "*"
+            },
+            "require-dev": {
+                "c2sp/wycheproof": "dev-main",
+                "infection/infection": "^0",
+                "nikic/php-fuzzer": "^0",
+                "phpunit/phpunit": "^7|^8|^9|^10|^11",
+                "vimeo/psalm": "^4|^5|^6"
+            },
+            "suggest": {
+                "ext-sodium": "Better performance, password hashing (Argon2i), secure memory management (memzero), and better security."
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "2.0.x-dev"
+                }
+            },
+            "autoload": {
+                "files": [
+                    "autoload.php"
+                ],
+                "psr-4": {
+                    "ParagonIE\\Sodium\\": "namespaced/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "ISC"
+            ],
+            "authors": [
+                {
+                    "name": "Paragon Initiative Enterprises",
+                    "email": "security@paragonie.com"
+                },
+                {
+                    "name": "Frank Denis",
+                    "email": "jedisct1@pureftpd.org"
+                }
+            ],
+            "description": "Pure PHP implementation of libsodium; uses the PHP extension if it exists",
+            "keywords": [
+                "Authentication",
+                "BLAKE2b",
+                "ChaCha20",
+                "ChaCha20-Poly1305",
+                "Chapoly",
+                "Curve25519",
+                "Ed25519",
+                "EdDSA",
+                "Edwards-curve Digital Signature Algorithm",
+                "Elliptic Curve Diffie-Hellman",
+                "Poly1305",
+                "Pure-PHP cryptography",
+                "RFC 7748",
+                "RFC 8032",
+                "Salpoly",
+                "Salsa20",
+                "X25519",
+                "XChaCha20-Poly1305",
+                "XSalsa20-Poly1305",
+                "Xchacha20",
+                "Xsalsa20",
+                "aead",
+                "cryptography",
+                "ecdh",
+                "elliptic curve",
+                "elliptic curve cryptography",
+                "encryption",
+                "libsodium",
+                "php",
+                "public-key cryptography",
+                "secret-key cryptography",
+                "side-channel resistant"
+            ],
+            "support": {
+                "issues": "https://github.com/paragonie/sodium_compat/issues",
+                "source": "https://github.com/paragonie/sodium_compat/tree/v2.6.5"
+            },
+            "time": "2026-12-18T14:49:34+00:00",
+            "published-time": "2026-12-18T14:51:33+00:00"
+        },
         {
             "name": "psr/clock",
             "version": "1.0.0",

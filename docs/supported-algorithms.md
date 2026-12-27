@@ -50,6 +50,40 @@ Please see the installation instructions in the [RSASSA-PSS readme].
 | `PS384` | RSASSA-PSS using SHA-384        | `\Lcobucci\JWT\Signer\RsaPss\Sha384` | `>= 2048 bits`  |
 | `PS512` | RSASSA-PSS using SHA-512        | `\Lcobucci\JWT\Signer\RsaPss\Sha512` | `>= 2048 bits`  |
 
+### ML-DSA
+
+The [RFC 9964] signers use [pqcrypto_compat], which requires 64-bit PHP.
+The package uses the native `pqcrypto` extension when available and falls back to PHP otherwise.
+
+| Name        | Class                              | Public key  | Signature   |
+|-------------|------------------------------------|-------------|-------------|
+| `ML-DSA-44` | `\Lcobucci\JWT\Signer\MlDsa44`     | 1,312 bytes | 2,420 bytes |
+| `ML-DSA-65` | `\Lcobucci\JWT\Signer\MlDsa65`     | 1,952 bytes | 3,309 bytes |
+| `ML-DSA-87` | `\Lcobucci\JWT\Signer\MlDsa87`     | 2,592 bytes | 4,627 bytes |
+
+Generate a separate key pair for each algorithm and keep the seed secret.
+For example, generate an ML-DSA-65 key pair and configure the signer as follows.
+
+```php
+use Lcobucci\JWT\Configuration;
+use Lcobucci\JWT\Signer\Key\InMemory;
+use Lcobucci\JWT\Signer\MlDsa65;
+use ParagonIE\PQCrypto\Compat;
+
+['signingKey' => $private, 'verificationKey' => $public] = Compat::mldsa65_keygen();
+
+$config = Configuration::forAsymmetricSigner(
+    new MlDsa65(),
+    InMemory::plainText($private->bytes()),
+    InMemory::plainText($public->bytes()),
+);
+```
+
+The table lists raw sizes. Base64url encoding adds about a third to the signature size. 
+
+Check the size limits on any HTTP headers or cookies that will carry your tokens.
+Of these options, only ML-DSA-44 might fit in a 4 KiB cookie.
+
 ## `none` algorithm
 
 The `none` algorithm as described by [JWT standard] is intentionally not implemented and not supported.
@@ -60,3 +94,5 @@ shouldn't represent a computational bottleneck with modern hardware.
 [JWT standard]: https://www.iana.org/assignments/jose/jose.xhtml#web-signature-encryption-algorithms
 [RSASSA-PSS readme]: https://github.com/lcobucci/jwt-rsassa-pss
 [RFC 8812]: https://www.rfc-editor.org/rfc/rfc8812
+[RFC 9964]: https://www.rfc-editor.org/rfc/rfc9964#section-5
+[pqcrypto_compat]: https://github.com/paragonie/pqcrypto_compat
