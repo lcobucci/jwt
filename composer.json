@@ -20,6 +20,7 @@
         "php": "~8.4.0 || ~8.5.0 || ~8.6.0",
         "ext-openssl": "*",
         "ext-sodium": "*",
+        "paragonie/pqcrypto_compat": "^0.4.0",
         "psr/clock": "^1.0"
     },
     "require-dev": {
