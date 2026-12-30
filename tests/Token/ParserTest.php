@@ -144,6 +144,31 @@ final class ParserTest extends TestCase
     }
 
     #[PHPUnit\Test]
+    #[PHPUnit\DataProvider('criticalHeaders')]
+    public function parseMustRaiseExceptionWhenHeaderHasCriticalExtensions(mixed $critical): void
+    {
+        $this->decoder->method('jsonDecode')
+                      ->willReturn(['typ' => 'JWT', 'crit' => $critical, 'urn:example:bound-to' => 'device-1']);
+
+        $parser = $this->createParser();
+
+        $this->expectException(UnsupportedHeaderFound::class);
+        $this->expectExceptionMessage('Critical header extensions are not supported');
+
+        $parser->parse('a.a.a');
+    }
+
+    /** @return iterable<string, array{mixed}> */
+    public static function criticalHeaders(): iterable
+    {
+        yield 'unknown extension' => [['urn:example:bound-to']];
+        yield 'extension absent from the header' => [['urn:example:missing']];
+        yield 'empty list' => [[]];
+        yield 'not a list' => ['urn:example:bound-to'];
+        yield 'null' => [null];
+    }
+
+    #[PHPUnit\Test]
     public function parseMustRaiseExceptionWhenDealingWithNonArrayClaims(): void
     {
         $this->decoder->method('jsonDecode')
