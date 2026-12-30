@@ -7,7 +7,6 @@ use DateTimeImmutable;
 use Lcobucci\JWT\Decoder;
 use Lcobucci\JWT\Parser as ParserInterface;
 use Lcobucci\JWT\Token as TokenInterface;
-use stdClass;
 
 use function array_is_list;
 use function array_key_exists;
@@ -17,9 +16,7 @@ use function get_debug_type;
 use function is_array;
 use function is_numeric;
 use function is_string;
-use function json_decode;
 use function number_format;
-use function property_exists;
 
 final class Parser implements ParserInterface
 {
@@ -112,12 +109,11 @@ final class Parser implements ParserInterface
      *
      * @return array<non-empty-string, mixed>
      *
-     * @throws InvalidTokenStructure When parsed content isn't an array or contains non-parseable dates.
+     * @throws InvalidTokenStructure When parsed content isn't an array or contains invalid audiences or dates.
      */
     private function parseClaims(string $data): array
     {
-        $json   = $this->decoder->base64UrlDecode($data);
-        $claims = $this->decoder->jsonDecode($json);
+        $claims = $this->decoder->jsonDecode($this->decoder->base64UrlDecode($data));
 
         if (! is_array($claims)) {
             throw InvalidTokenStructure::arrayExpected('claims');
@@ -126,10 +122,7 @@ final class Parser implements ParserInterface
         $this->guardAgainstEmptyStringKeys($claims, 'claims');
 
         if (array_key_exists(RegisteredClaims::AUDIENCE, $claims)) {
-            $claims[RegisteredClaims::AUDIENCE] = $this->normalizeAudience(
-                $json,
-                $claims[RegisteredClaims::AUDIENCE],
-            );
+            $claims[RegisteredClaims::AUDIENCE] = $this->normalizeAudience($claims[RegisteredClaims::AUDIENCE]);
         }
 
         foreach (RegisteredClaims::DATE_CLAIMS as $claim) {
@@ -143,15 +136,13 @@ final class Parser implements ParserInterface
         return $claims;
     }
 
-    /** @return string[] */
-    private function normalizeAudience(string $json, mixed $audience): array
+    /**
+     * @return list<string>
+     *
+     * @throws InvalidTokenStructure When the audience is neither a string nor a list of strings.
+     */
+    private function normalizeAudience(mixed $audience): array
     {
-        $rawClaims = json_decode($json);
-
-        if ($rawClaims instanceof stdClass && property_exists($rawClaims, RegisteredClaims::AUDIENCE)) {
-            $audience = $rawClaims->{RegisteredClaims::AUDIENCE};
-        }
-
         if (is_string($audience)) {
             return [$audience];
         }

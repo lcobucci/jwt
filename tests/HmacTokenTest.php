@@ -151,6 +151,20 @@ class HmacTokenTest extends TestCase
     }
 
     #[PHPUnit\Test]
+    public function builderShouldKeepAllAudiencesWhenTheSameNameIsReused(): void
+    {
+        $token = $this->config->builder()
+            ->permittedFor(...['client' => 'https://client.abc.com'])
+            ->permittedFor(...['client' => 'https://client.def.com'])
+            ->getToken($this->config->signer(), $this->config->signingKey());
+
+        self::assertSame(
+            ['https://client.abc.com', 'https://client.def.com'],
+            $token->claims()->get(Token\RegisteredClaims::AUDIENCE),
+        );
+    }
+
+    #[PHPUnit\Test]
     public function everythingShouldWorkWhenUsingATokenGeneratedByOtherLibs(): void
     {
         $config = Configuration::forSymmetricSigner(

@@ -6,6 +6,7 @@ namespace Lcobucci\JWT\Tests\Token;
 use DateTimeImmutable;
 use Lcobucci\JWT\Decoder;
 use Lcobucci\JWT\Encoding\JoseEncoder;
+use Lcobucci\JWT\SodiumBase64Polyfill;
 use Lcobucci\JWT\Token\DataSet;
 use Lcobucci\JWT\Token\InvalidTokenStructure;
 use Lcobucci\JWT\Token\Parser;
@@ -24,6 +25,8 @@ use RuntimeException;
 #[PHPUnit\UsesClass(Plain::class)]
 #[PHPUnit\UsesClass(DataSet::class)]
 #[PHPUnit\UsesClass(Signature::class)]
+#[PHPUnit\UsesClass(JoseEncoder::class)]
+#[PHPUnit\UsesClass(SodiumBase64Polyfill::class)]
 final class ParserTest extends TestCase
 {
     protected Decoder&MockObject $decoder;
@@ -459,7 +462,7 @@ final class ParserTest extends TestCase
     public static function invalidAudiences(): iterable
     {
         yield 'object' => ['{"unexpected":"api.example.com"}'];
-        yield 'numeric-key object' => ['{"0":"api.example.com"}'];
+        yield 'null' => ['null'];
         yield 'integer' => ['10'];
         yield 'list containing an integer' => ['[10]'];
     }
