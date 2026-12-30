@@ -27,6 +27,7 @@ use Psr\Clock\ClockInterface;
 #[PHPUnit\UsesClass(Token\Plain::class)]
 #[PHPUnit\UsesClass(Token\DataSet::class)]
 #[PHPUnit\UsesClass(Token\Signature::class)]
+#[PHPUnit\UsesClass(Token\UnsupportedHeaderFound::class)]
 #[PHPUnit\UsesClass(Encoding\JoseEncoder::class)]
 #[PHPUnit\UsesClass(Encoding\ChainedFormatter::class)]
 #[PHPUnit\UsesClass(Encoding\UnixTimestampDates::class)]
@@ -146,6 +147,27 @@ final class JwtFacadeTest extends TestCase
         );
 
         self::assertInstanceOf(Token\Plain::class, $token);
+    }
+
+    #[PHPUnit\Test]
+    public function criticalHeaderExtensionsAreRejectedEvenWhenTokenIsProperlySigned(): void
+    {
+        $token = (new JwtFacade(clock: $this->clock))->issue(
+            $this->signer,
+            $this->key,
+            static fn (Builder $builder): Builder => $builder
+                ->withHeader('crit', ['urn:example:bound-to'])
+                ->withHeader('urn:example:bound-to', 'device-1'),
+        );
+
+        $this->expectException(Token\UnsupportedHeaderFound::class);
+        $this->expectExceptionMessageIsOrContains('Critical header extensions are not supported');
+
+        (new JwtFacade())->parse(
+            $token->toString(),
+            new Constraint\SignedWith($this->signer, $this->key),
+            new Constraint\StrictValidAt($this->clock),
+        );
     }
 
     #[PHPUnit\Test]
