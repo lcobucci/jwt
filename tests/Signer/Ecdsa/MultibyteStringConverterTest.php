@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 
 use function bin2hex;
 use function hex2bin;
+use function str_repeat;
 use function strlen;
 
 /** @coversDefaultClass \Lcobucci\JWT\Signer\Ecdsa\MultibyteStringConverter */
@@ -68,6 +69,15 @@ final class MultibyteStringConverterTest extends TestCase
             '0000000000000000000000000000000000000000000000000000000000000001',
             '0000000000000000000000000000000000000000000000000000000000000001',
             '3006020101020101',
+        ];
+
+        // R and S shrink to 62 bytes each, so the sequence content is exactly 128 bytes,
+        // which DER must encode with the long form (0x81 0x80), as 0x80 alone is the
+        // BER indefinite-length marker.
+        yield 'R and S with a sequence of exactly 128 bytes' => [
+            '00000000' . str_repeat('11', 62),
+            '00000000' . str_repeat('22', 62),
+            '308180023e' . str_repeat('11', 62) . '023e' . str_repeat('22', 62),
         ];
 
         yield [
