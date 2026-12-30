@@ -24,7 +24,7 @@ jobs:
         uses: "actions/checkout@v7.0.1"
 
       - name: "Install PHP"
-        uses: "shivammathur/setup-php@2.40.0"
+        uses: "shivammathur/setup-php@2.41.0"
         with:
           coverage: "xdebug"
           php-version: "${{ matrix.php-version }}"
@@ -40,6 +40,6 @@ jobs:
         run: "make infection PHPUNIT_FLAGS=--coverage-clover=coverage.xml INFECTION_FLAGS=--logger-github"
 
       - name: "Upload Code Coverage"
-        uses: "codecov/codecov-action@v7.1.1"
+        uses: "codecov/codecov-action@v7.2.0"
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
