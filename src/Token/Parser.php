@@ -8,6 +8,7 @@ use Lcobucci\JWT\Decoder;
 use Lcobucci\JWT\Parser as ParserInterface;
 use Lcobucci\JWT\Token as TokenInterface;
 
+use function array_is_list;
 use function array_key_exists;
 use function count;
 use function explode;
@@ -94,6 +95,11 @@ final class Parser implements ParserInterface
             throw UnsupportedHeaderFound::encryption();
         }
 
+        // No extension is implemented, so RFC 7515 (section 4.1.11) requires rejecting any token using "crit"
+        if (array_key_exists('crit', $header)) {
+            throw UnsupportedHeaderFound::criticalExtensions();
+        }
+
         if (! array_key_exists('typ', $header)) {
             $header['typ'] = 'JWT';
         }
@@ -108,7 +114,7 @@ final class Parser implements ParserInterface
      *
      * @return array<non-empty-string, mixed>
      *
-     * @throws InvalidTokenStructure When parsed content isn't an array or contains non-parseable dates.
+     * @throws InvalidTokenStructure When parsed content isn't an array or contains invalid audiences or dates.
      */
     private function parseClaims(string $data): array
     {
@@ -121,7 +127,7 @@ final class Parser implements ParserInterface
         $this->guardAgainstEmptyStringKeys($claims, 'claims');
 
         if (array_key_exists(RegisteredClaims::AUDIENCE, $claims)) {
-            $claims[RegisteredClaims::AUDIENCE] = (array) $claims[RegisteredClaims::AUDIENCE];
+            $claims[RegisteredClaims::AUDIENCE] = $this->normalizeAudience($claims[RegisteredClaims::AUDIENCE]);
         }
 
         foreach (RegisteredClaims::DATE_CLAIMS as $claim) {
@@ -133,6 +139,30 @@ final class Parser implements ParserInterface
         }
 
         return $claims;
+    }
+
+    /**
+     * @return list<string>
+     *
+     * @throws InvalidTokenStructure When the audience is neither a string nor a list of strings.
+     */
+    private function normalizeAudience(mixed $audience): array
+    {
+        if (is_string($audience)) {
+            return [$audience];
+        }
+
+        if (! is_array($audience) || ! array_is_list($audience)) {
+            throw InvalidTokenStructure::audienceIsNotParseable();
+        }
+
+        foreach ($audience as $value) {
+            if (! is_string($value)) {
+                throw InvalidTokenStructure::audienceIsNotParseable();
+            }
+        }
+
+        return $audience;
     }
 
     /**
