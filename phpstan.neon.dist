@@ -1,5 +1,12 @@
+includes:
+	- phpstan-baseline.neon
+
 parameters:
     level: 8 # not yet ready for all the `mixed` checks
     paths:
         - src
         - tests
+    ignoreErrors:
+        -
+            message: '#deprecated class Lcobucci\\JWT\\Validation\\Constraint\\LooseValidAt#'
+            path: tests/Validation/Constraint/LooseValidAtTest.php

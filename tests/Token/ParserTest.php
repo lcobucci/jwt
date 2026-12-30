@@ -5,6 +5,8 @@ namespace Lcobucci\JWT\Tests\Token;
 
 use DateTimeImmutable;
 use Lcobucci\JWT\Decoder;
+use Lcobucci\JWT\Encoding\JoseEncoder;
+use Lcobucci\JWT\SodiumBase64Polyfill;
 use Lcobucci\JWT\Token\DataSet;
 use Lcobucci\JWT\Token\InvalidTokenStructure;
 use Lcobucci\JWT\Token\Parser;
@@ -23,6 +25,8 @@ use RuntimeException;
 #[PHPUnit\UsesClass(Plain::class)]
 #[PHPUnit\UsesClass(DataSet::class)]
 #[PHPUnit\UsesClass(Signature::class)]
+#[PHPUnit\UsesClass(JoseEncoder::class)]
+#[PHPUnit\UsesClass(SodiumBase64Polyfill::class)]
 final class ParserTest extends TestCase
 {
     protected Decoder&MockObject $decoder;
@@ -38,13 +42,27 @@ final class ParserTest extends TestCase
         return new Parser($this->decoder);
     }
 
+    private function parseWithAudience(string $audience): Plain
+    {
+        $encoder = new JoseEncoder();
+        $jwt     = $encoder->base64UrlEncode('{"alg":"HS256"}') . '.'
+            . $encoder->base64UrlEncode('{"aud":' . $audience . '}') . '.'
+            . $encoder->base64UrlEncode('signature');
+        $token   = (new Parser($encoder))->parse($jwt);
+        self::assertInstanceOf(Plain::class, $token);
+
+        return $token;
+    }
+
     #[PHPUnit\Test]
     public function parseMustRaiseExceptionWhenTokenDoesNotHaveThreeParts(): void
     {
+        $this->decoder->expects($this->never())->method(self::anything());
+
         $parser = $this->createParser();
 
         $this->expectException(InvalidTokenStructure::class);
-        $this->expectExceptionMessage('The JWT string must have two dots');
+        $this->expectExceptionMessageIsOrContains('The JWT string must have two dots');
 
         $parser->parse('.');
     }
@@ -52,10 +70,12 @@ final class ParserTest extends TestCase
     #[PHPUnit\Test]
     public function parseMustRaiseExceptionWhenTokenDoesNotHaveHeaders(): void
     {
+        $this->decoder->expects($this->never())->method(self::anything());
+
         $parser = $this->createParser();
 
         $this->expectException(InvalidTokenStructure::class);
-        $this->expectExceptionMessage('The JWT string is missing the Header part');
+        $this->expectExceptionMessageIsOrContains('The JWT string is missing the Header part');
 
         $parser->parse('.b.c');
     }
@@ -63,10 +83,12 @@ final class ParserTest extends TestCase
     #[PHPUnit\Test]
     public function parseMustRaiseExceptionWhenTokenDoesNotHaveClaims(): void
     {
+        $this->decoder->expects($this->never())->method(self::anything());
+
         $parser = $this->createParser();
 
         $this->expectException(InvalidTokenStructure::class);
-        $this->expectExceptionMessage('The JWT string is missing the Claim part');
+        $this->expectExceptionMessageIsOrContains('The JWT string is missing the Claim part');
 
         $parser->parse('a..c');
     }
@@ -74,10 +96,12 @@ final class ParserTest extends TestCase
     #[PHPUnit\Test]
     public function parseMustRaiseExceptionWhenTokenDoesNotHaveSignature(): void
     {
+        $this->decoder->expects($this->never())->method(self::anything());
+
         $parser = $this->createParser();
 
         $this->expectException(InvalidTokenStructure::class);
-        $this->expectExceptionMessage('The JWT string is missing the Signature part');
+        $this->expectExceptionMessageIsOrContains('The JWT string is missing the Signature part');
 
         $parser->parse('a.b.');
     }
@@ -85,18 +109,22 @@ final class ParserTest extends TestCase
     #[PHPUnit\Test]
     public function parseMustRaiseExceptionWhenHeaderCannotBeDecoded(): void
     {
-        $this->decoder->method('base64UrlDecode')
-                      ->with('a')
-                      ->willReturn('b');
+        $this->decoder
+            ->expects($this->once())
+            ->method('base64UrlDecode')
+            ->with('a')
+            ->willReturn('b');
 
-        $this->decoder->method('jsonDecode')
-                      ->with('b')
-                      ->willThrowException(new RuntimeException('Nope'));
+        $this->decoder
+            ->expects($this->once())
+            ->method('jsonDecode')
+            ->with('b')
+            ->willThrowException(new RuntimeException('Nope'));
 
         $parser = $this->createParser();
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Nope');
+        $this->expectExceptionMessageIsOrContains('Nope');
 
         $parser->parse('a.b.c');
     }
@@ -104,13 +132,14 @@ final class ParserTest extends TestCase
     #[PHPUnit\Test]
     public function parseMustRaiseExceptionWhenDealingWithNonArrayHeaders(): void
     {
-        $this->decoder->method('jsonDecode')
+        $this->decoder->expects($this->once())
+            ->method('jsonDecode')
                       ->willReturn('A very invalid header');
 
         $parser = $this->createParser();
 
         $this->expectException(InvalidTokenStructure::class);
-        $this->expectExceptionMessage('headers must be an array');
+        $this->expectExceptionMessageIsOrContains('headers must be an array');
 
         $parser->parse('a.a.a');
     }
@@ -118,13 +147,14 @@ final class ParserTest extends TestCase
     #[PHPUnit\Test]
     public function parseMustRaiseExceptionWhenDealingWithHeadersThatHaveEmptyStringKeys(): void
     {
-        $this->decoder->method('jsonDecode')
-                      ->willReturn(['' => 'foo']);
+        $this->decoder->expects($this->once())
+            ->method('jsonDecode')
+            ->willReturn(['' => 'foo']);
 
         $parser = $this->createParser();
 
         $this->expectException(InvalidTokenStructure::class);
-        $this->expectExceptionMessage('headers must be an array');
+        $this->expectExceptionMessageIsOrContains('headers must be an array');
 
         $parser->parse('a.a.a');
     }
@@ -132,13 +162,14 @@ final class ParserTest extends TestCase
     #[PHPUnit\Test]
     public function parseMustRaiseExceptionWhenHeaderIsFromAnEncryptedToken(): void
     {
-        $this->decoder->method('jsonDecode')
-                      ->willReturn(['enc' => 'AAA']);
+        $this->decoder->expects($this->once())
+            ->method('jsonDecode')
+            ->willReturn(['enc' => 'AAA']);
 
         $parser = $this->createParser();
 
         $this->expectException(UnsupportedHeaderFound::class);
-        $this->expectExceptionMessage('Encryption is not supported yet');
+        $this->expectExceptionMessageIsOrContains('Encryption is not supported yet');
 
         $parser->parse('a.a.a');
     }
@@ -171,13 +202,14 @@ final class ParserTest extends TestCase
     #[PHPUnit\Test]
     public function parseMustRaiseExceptionWhenDealingWithNonArrayClaims(): void
     {
-        $this->decoder->method('jsonDecode')
-                      ->willReturnOnConsecutiveCalls(['typ' => 'JWT'], 'A very invalid claim set');
+        $this->decoder->expects($this->exactly(2))
+            ->method('jsonDecode')
+            ->willReturnOnConsecutiveCalls(['typ' => 'JWT'], 'A very invalid claim set');
 
         $parser = $this->createParser();
 
         $this->expectException(InvalidTokenStructure::class);
-        $this->expectExceptionMessage('claims must be an array');
+        $this->expectExceptionMessageIsOrContains('claims must be an array');
 
         $parser->parse('a.a.a');
     }
@@ -185,13 +217,14 @@ final class ParserTest extends TestCase
     #[PHPUnit\Test]
     public function parseMustRaiseExceptionWhenDealingWithClaimsThatHaveEmptyStringKeys(): void
     {
-        $this->decoder->method('jsonDecode')
-                      ->willReturnOnConsecutiveCalls(['typ' => 'JWT'], ['' => 'foo']);
+        $this->decoder->expects($this->exactly(2))
+            ->method('jsonDecode')
+            ->willReturnOnConsecutiveCalls(['typ' => 'JWT'], ['' => 'foo']);
 
         $parser = $this->createParser();
 
         $this->expectException(InvalidTokenStructure::class);
-        $this->expectExceptionMessage('claims must be an array');
+        $this->expectExceptionMessageIsOrContains('claims must be an array');
 
         $parser->parse('a.a.a');
     }
@@ -420,6 +453,45 @@ final class ParserTest extends TestCase
         self::assertEquals($signature, $token->signature());
     }
 
+    /** @param string[] $expected */
+    #[PHPUnit\Test]
+    #[PHPUnit\DataProvider('validAudiences')]
+    public function parseMustNormalizeValidAudiences(string $audience, array $expected): void
+    {
+        $this->decoder->expects($this->never())->method(self::anything());
+
+        $token = $this->parseWithAudience($audience);
+
+        self::assertSame($expected, $token->claims()->get(RegisteredClaims::AUDIENCE));
+    }
+
+    /** @return iterable<string, array{string, string[]}> */
+    public static function validAudiences(): iterable
+    {
+        yield 'string' => ['"api.example.com"', ['api.example.com']];
+        yield 'list' => ['["api.example.com","other.example.com"]', ['api.example.com', 'other.example.com']];
+    }
+
+    #[PHPUnit\Test]
+    #[PHPUnit\DataProvider('invalidAudiences')]
+    public function parseMustRejectInvalidAudiences(string $audience): void
+    {
+        $this->decoder->expects($this->never())->method(self::anything());
+        $this->expectException(InvalidTokenStructure::class);
+        $this->expectExceptionMessageIsOrContains('The audience claim must be a string or an array of strings');
+
+        $this->parseWithAudience($audience);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function invalidAudiences(): iterable
+    {
+        yield 'object' => ['{"unexpected":"api.example.com"}'];
+        yield 'null' => ['null'];
+        yield 'integer' => ['10'];
+        yield 'list containing an integer' => ['[10]'];
+    }
+
     #[PHPUnit\Test]
     public function parseMustConvertDateClaimsToObjects(): void
     {
@@ -510,7 +582,9 @@ final class ParserTest extends TestCase
             ]);
 
         $this->expectException(InvalidTokenStructure::class);
-        $this->expectExceptionMessage('Value is not in the allowed date format: 14/10/2018 10:50:10.10 UTC');
+        $this->expectExceptionMessageIsOrContains(
+            'Value is not in the allowed date format: 14/10/2018 10:50:10.10 UTC',
+        );
         $this->createParser()->parse('a.b.c');
     }
 
@@ -558,7 +632,7 @@ final class ParserTest extends TestCase
             ]);
 
         $this->expectException(InvalidTokenStructure::class);
-        $this->expectExceptionMessage('Value is not in the allowed date format');
+        $this->expectExceptionMessageIsOrContains('Value is not in the allowed date format');
 
         $this->createParser()->parse('a.b.c');
     }

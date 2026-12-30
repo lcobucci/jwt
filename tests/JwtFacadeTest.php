@@ -174,7 +174,7 @@ final class JwtFacadeTest extends TestCase
     public function badSigner(): void
     {
         $this->expectException(RequiredConstraintsViolated::class);
-        $this->expectExceptionMessage('Token signer mismatch');
+        $this->expectExceptionMessageIsOrContains('Token signer mismatch');
 
         (new JwtFacade())->parse(
             $this->createToken(),
@@ -188,7 +188,7 @@ final class JwtFacadeTest extends TestCase
     public function badKey(): void
     {
         $this->expectException(RequiredConstraintsViolated::class);
-        $this->expectExceptionMessage('Token signature mismatch');
+        $this->expectExceptionMessageIsOrContains('Token signature mismatch');
 
         (new JwtFacade())->parse(
             $this->createToken(),
@@ -208,7 +208,7 @@ final class JwtFacadeTest extends TestCase
         $this->clock->setTo($this->clock->now()->modify('+30 days'));
 
         $this->expectException(RequiredConstraintsViolated::class);
-        $this->expectExceptionMessage('The token is expired');
+        $this->expectExceptionMessageIsOrContains('The token is expired');
 
         (new JwtFacade())->parse(
             $token,
@@ -222,7 +222,7 @@ final class JwtFacadeTest extends TestCase
     public function badIssuer(): void
     {
         $this->expectException(RequiredConstraintsViolated::class);
-        $this->expectExceptionMessage('The token was not issued by the given issuers');
+        $this->expectExceptionMessageIsOrContains('The token was not issued by the given issuers');
 
         (new JwtFacade())->parse(
             $this->createToken(),
