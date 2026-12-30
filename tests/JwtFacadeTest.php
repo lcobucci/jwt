@@ -161,7 +161,7 @@ final class JwtFacadeTest extends TestCase
         );
 
         $this->expectException(Token\UnsupportedHeaderFound::class);
-        $this->expectExceptionMessage('Critical header extensions are not supported');
+        $this->expectExceptionMessageIsOrContains('Critical header extensions are not supported');
 
         (new JwtFacade())->parse(
             $token->toString(),
