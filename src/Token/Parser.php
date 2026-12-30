@@ -94,6 +94,11 @@ final class Parser implements ParserInterface
             throw UnsupportedHeaderFound::encryption();
         }
 
+        // No extension is implemented, so RFC 7515 (section 4.1.11) requires rejecting any token using "crit"
+        if (array_key_exists('crit', $header)) {
+            throw UnsupportedHeaderFound::criticalExtensions();
+        }
+
         if (! array_key_exists('typ', $header)) {
             $header['typ'] = 'JWT';
         }
