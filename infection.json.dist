@@ -32,6 +32,11 @@
                 "Lcobucci\\JWT\\Signer\\Ecdsa\\MultibyteStringConverter::preparePositiveInteger"
             ]
         },
+        "IncrementInteger": {
+            "ignore": [
+                "Lcobucci\\JWT\\Token\\Parser::splitJwt"
+            ]
+        },
         "LogicalNot": {
             "ignoreSourceCodeByRegex": [
                 "if \\(!\\s+function_exists\\('sodium_\\w+'\\)\\) \\{"
