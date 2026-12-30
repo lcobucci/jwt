@@ -23,6 +23,7 @@ use Lcobucci\JWT\Validation\Validator;
 use PHPUnit\Framework\Attributes as PHPUnit;
 use PHPUnit\Framework\TestCase;
 
+use function array_values;
 use function assert;
 use function file_put_contents;
 use function sys_get_temp_dir;
@@ -130,6 +131,37 @@ class HmacTokenTest extends TestCase
         $constraint = new SignedWith($this->config->signer(), $this->config->verificationKey());
 
         self::assertTrue($this->config->validator()->validate($token, $constraint));
+    }
+
+    #[PHPUnit\Test]
+    public function builderShouldEncodeNamedAudiencesAsAList(): void
+    {
+        $audiences = ['first' => 'https://client.abc.com', 'second' => 'https://client.def.com'];
+
+        $token = $this->config->builder()
+            ->permittedFor(...$audiences)
+            ->getToken($this->config->signer(), $this->config->signingKey());
+
+        self::assertSame(array_values($audiences), $token->claims()->get(Token\RegisteredClaims::AUDIENCE));
+
+        $parsed = $this->config->parser()->parse($token->toString());
+        assert($parsed instanceof Token\Plain);
+
+        self::assertSame(array_values($audiences), $parsed->claims()->get(Token\RegisteredClaims::AUDIENCE));
+    }
+
+    #[PHPUnit\Test]
+    public function builderShouldKeepAllAudiencesWhenTheSameNameIsReused(): void
+    {
+        $token = $this->config->builder()
+            ->permittedFor(...['client' => 'https://client.abc.com'])
+            ->permittedFor(...['client' => 'https://client.def.com'])
+            ->getToken($this->config->signer(), $this->config->signingKey());
+
+        self::assertSame(
+            ['https://client.abc.com', 'https://client.def.com'],
+            $token->claims()->get(Token\RegisteredClaims::AUDIENCE),
+        );
     }
 
     #[PHPUnit\Test]
