@@ -7,7 +7,9 @@ use DateTimeImmutable;
 use Lcobucci\JWT\Decoder;
 use Lcobucci\JWT\Parser as ParserInterface;
 use Lcobucci\JWT\Token as TokenInterface;
+use stdClass;
 
+use function array_is_list;
 use function array_key_exists;
 use function count;
 use function explode;
@@ -15,7 +17,9 @@ use function get_debug_type;
 use function is_array;
 use function is_numeric;
 use function is_string;
+use function json_decode;
 use function number_format;
+use function property_exists;
 
 final class Parser implements ParserInterface
 {
@@ -112,7 +116,8 @@ final class Parser implements ParserInterface
      */
     private function parseClaims(string $data): array
     {
-        $claims = $this->decoder->jsonDecode($this->decoder->base64UrlDecode($data));
+        $json   = $this->decoder->base64UrlDecode($data);
+        $claims = $this->decoder->jsonDecode($json);
 
         if (! is_array($claims)) {
             throw InvalidTokenStructure::arrayExpected('claims');
@@ -121,7 +126,10 @@ final class Parser implements ParserInterface
         $this->guardAgainstEmptyStringKeys($claims, 'claims');
 
         if (array_key_exists(RegisteredClaims::AUDIENCE, $claims)) {
-            $claims[RegisteredClaims::AUDIENCE] = (array) $claims[RegisteredClaims::AUDIENCE];
+            $claims[RegisteredClaims::AUDIENCE] = $this->normalizeAudience(
+                $json,
+                $claims[RegisteredClaims::AUDIENCE],
+            );
         }
 
         foreach (RegisteredClaims::DATE_CLAIMS as $claim) {
@@ -133,6 +141,32 @@ final class Parser implements ParserInterface
         }
 
         return $claims;
+    }
+
+    /** @return string[] */
+    private function normalizeAudience(string $json, mixed $audience): array
+    {
+        $rawClaims = json_decode($json);
+
+        if ($rawClaims instanceof stdClass && property_exists($rawClaims, RegisteredClaims::AUDIENCE)) {
+            $audience = $rawClaims->{RegisteredClaims::AUDIENCE};
+        }
+
+        if (is_string($audience)) {
+            return [$audience];
+        }
+
+        if (! is_array($audience) || ! array_is_list($audience)) {
+            throw InvalidTokenStructure::audienceIsNotParseable();
+        }
+
+        foreach ($audience as $value) {
+            if (! is_string($value)) {
+                throw InvalidTokenStructure::audienceIsNotParseable();
+            }
+        }
+
+        return $audience;
     }
 
     /**

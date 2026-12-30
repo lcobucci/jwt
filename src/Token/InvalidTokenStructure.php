@@ -34,6 +34,11 @@ final class InvalidTokenStructure extends InvalidArgumentException implements Ex
         return new self($part . ' must be an array with non-empty-string keys');
     }
 
+    public static function audienceIsNotParseable(): self
+    {
+        return new self('The audience claim must be a string or an array of strings');
+    }
+
     public static function dateIsNotParseable(string $value): self
     {
         return new self('Value is not in the allowed date format: ' . $value);

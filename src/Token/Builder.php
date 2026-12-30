@@ -14,6 +14,7 @@ use Lcobucci\JWT\UnencryptedToken;
 
 use function array_diff;
 use function array_merge;
+use function array_values;
 use function in_array;
 
 /** @immutable */
@@ -44,7 +45,7 @@ final class Builder implements BuilderInterface
         $configured = $this->claims[RegisteredClaims::AUDIENCE] ?? [];
         $toAppend   = array_diff($audiences, $configured);
 
-        return $this->setClaim(RegisteredClaims::AUDIENCE, array_merge($configured, $toAppend));
+        return $this->setClaim(RegisteredClaims::AUDIENCE, array_values(array_merge($configured, $toAppend)));
     }
 
     /**
