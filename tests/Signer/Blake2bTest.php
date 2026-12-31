@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes as PHPUnit;
 use PHPUnit\Framework\TestCase;
 
 use function hash_equals;
+use function str_repeat;
 
 #[PHPUnit\CoversClass(Blake2b::class)]
 #[PHPUnit\UsesClass(InMemory::class)]
@@ -60,6 +61,16 @@ final class Blake2bTest extends TestCase
     }
 
     #[PHPUnit\Test]
+    public function generatedSignatureMustBeSuccessfullyVerifiedWithMaximumKeyLength(): void
+    {
+        $signer    = new Blake2b();
+        $key       = InMemory::plainText(str_repeat('a', 64));
+        $signature = $signer->sign(self::CONTENTS, $key);
+
+        self::assertTrue($signer->verify($signature, self::CONTENTS, $key));
+    }
+
+    #[PHPUnit\Test]
     public function signShouldRejectShortKeys(): void
     {
         $signer = new Blake2b();
@@ -68,6 +79,28 @@ final class Blake2bTest extends TestCase
         $this->expectExceptionMessageIsOrContains('Key provided is shorter than 256 bits, only 128 bits provided');
 
         $signer->sign(self::CONTENTS, InMemory::base64Encoded(self::SHORT_KEY));
+    }
+
+    #[PHPUnit\Test]
+    public function signShouldRejectLongKeys(): void
+    {
+        $signer = new Blake2b();
+
+        $this->expectException(InvalidKeyProvided::class);
+        $this->expectExceptionMessageIsOrContains('Key provided is longer than 512 bits, 520 bits provided');
+
+        $signer->sign(self::CONTENTS, InMemory::plainText(str_repeat('a', 65)));
+    }
+
+    #[PHPUnit\Test]
+    public function verifyShouldRejectLongKeys(): void
+    {
+        $signer = new Blake2b();
+
+        $this->expectException(InvalidKeyProvided::class);
+        $this->expectExceptionMessageIsOrContains('Key provided is longer than 512 bits, 520 bits provided');
+
+        $signer->verify($this->expectedHashWithKeyOne, self::CONTENTS, InMemory::plainText(str_repeat('a', 65)));
     }
 
     #[PHPUnit\Test]

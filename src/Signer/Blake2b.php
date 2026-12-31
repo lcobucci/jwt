@@ -12,6 +12,7 @@ use function strlen;
 final class Blake2b implements Signer
 {
     private const int MINIMUM_KEY_LENGTH_IN_BITS = 256;
+    private const int MAXIMUM_KEY_LENGTH_IN_BITS = 512;
 
     public function algorithmId(): string
     {
@@ -24,6 +25,13 @@ final class Blake2b implements Signer
 
         if ($actualKeyLength < self::MINIMUM_KEY_LENGTH_IN_BITS) {
             throw InvalidKeyProvided::tooShort(self::MINIMUM_KEY_LENGTH_IN_BITS, $actualKeyLength);
+        }
+
+        if ($actualKeyLength > self::MAXIMUM_KEY_LENGTH_IN_BITS) {
+            throw new InvalidKeyProvided(
+                'Key provided is longer than ' . self::MAXIMUM_KEY_LENGTH_IN_BITS
+                . ' bits, ' . $actualKeyLength . ' bits provided',
+            );
         }
 
         return sodium_crypto_generichash($payload, $key->contents());
