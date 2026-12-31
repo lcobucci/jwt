@@ -198,6 +198,21 @@ final class ParserTest extends TestCase
     }
 
     #[PHPUnit\Test]
+    public function parseMustRaiseExceptionWhenDealingWithHeadersThatHaveIntegerKeys(): void
+    {
+        $this->decoder->expects($this->once())
+            ->method('jsonDecode')
+                      ->willReturn(['HS256']);
+
+        $parser = $this->createParser();
+
+        $this->expectException(InvalidTokenStructure::class);
+        $this->expectExceptionMessageIsOrContains('headers must be an array');
+
+        $parser->parse('a.a.a');
+    }
+
+    #[PHPUnit\Test]
     public function parseMustRaiseExceptionWhenHeaderIsFromAnEncryptedToken(): void
     {
         $this->decoder->expects($this->once())
@@ -259,6 +274,21 @@ final class ParserTest extends TestCase
         $this->decoder->expects($this->exactly(2))
             ->method('jsonDecode')
             ->willReturnOnConsecutiveCalls(['typ' => 'JWT'], ['' => 'foo']);
+
+        $parser = $this->createParser();
+
+        $this->expectException(InvalidTokenStructure::class);
+        $this->expectExceptionMessageIsOrContains('claims must be an array');
+
+        $parser->parse('a.a.a');
+    }
+
+    #[PHPUnit\Test]
+    public function parseMustRaiseExceptionWhenDealingWithClaimsThatHaveIntegerKeys(): void
+    {
+        $this->decoder->expects($this->exactly(2))
+            ->method('jsonDecode')
+            ->willReturnOnConsecutiveCalls(['typ' => 'JWT'], ['a', 'b']);
 
         $parser = $this->createParser();
 
