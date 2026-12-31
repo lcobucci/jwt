@@ -167,7 +167,7 @@ final class Parser implements ParserInterface
     }
 
     /**
-     * @param array<string, mixed> $array
+     * @param array<mixed> $array
      * @param non-empty-string     $part
      *
      * @phpstan-assert array<non-empty-string, mixed> $array
