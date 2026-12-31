@@ -90,7 +90,7 @@ final class Parser implements ParserInterface
             throw InvalidTokenStructure::arrayExpected('headers');
         }
 
-        $this->guardAgainstEmptyStringKeys($header, 'headers');
+        $this->guardAgainstInvalidKeys($header, 'headers');
 
         if (array_key_exists('enc', $header)) {
             throw UnsupportedHeaderFound::encryption();
@@ -125,7 +125,7 @@ final class Parser implements ParserInterface
             throw InvalidTokenStructure::arrayExpected('claims');
         }
 
-        $this->guardAgainstEmptyStringKeys($claims, 'claims');
+        $this->guardAgainstInvalidKeys($claims, 'claims');
 
         if (array_key_exists(RegisteredClaims::AUDIENCE, $claims)) {
             $claims[RegisteredClaims::AUDIENCE] = $this->normalizeAudience($claims[RegisteredClaims::AUDIENCE]);
@@ -167,15 +167,15 @@ final class Parser implements ParserInterface
     }
 
     /**
-     * @param array<string, mixed> $array
+     * @param array<mixed> $array
      * @param non-empty-string     $part
      *
      * @phpstan-assert array<non-empty-string, mixed> $array
      */
-    private function guardAgainstEmptyStringKeys(array $array, string $part): void
+    private function guardAgainstInvalidKeys(array $array, string $part): void
     {
         foreach ($array as $key => $value) {
-            if ($key === '') {
+            if (! is_string($key) || $key === '') {
                 throw InvalidTokenStructure::arrayExpected($part);
             }
         }
